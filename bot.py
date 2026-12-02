@@ -101,9 +101,11 @@ def get_user(user_id):
             'earn_triggered': False,
             'join_date': datetime.now().isoformat(),
             'last_challenge': None,
-            'username': ''
+            'username': '',
+            'reset_dates': []  # این خط جدید اضافه شد
         }
         save_db(db)
+    return db[uid]
     return db[uid]
 
 def calculate_portfolio_value(user):
@@ -331,8 +333,10 @@ def tutorial(message):
 @bot.callback_query_handler(func=lambda call: call.data.startswith('buy_'))
 def handle_buy_selection(call):
     symbol = call.data.split('_')[1]
+    bot.clear_step_handler_by_chat_id(call.message.chat.id)
     msg = bot.send_message(call.message.chat.id, f"💵 چقدر {symbol} می‌خوای بخری؟ (به دلار)\n*مثال: 100*", parse_mode='Markdown')
     bot.register_next_step_handler(msg, process_buy, symbol)
+    bot.answer_callback_query(call.id)
 
 def process_buy(message, symbol): 
     try:
@@ -373,8 +377,10 @@ def process_buy(message, symbol):
 @bot.callback_query_handler(func=lambda call: call.data.startswith('sell_'))
 def handle_sell_selection(call):
     symbol = call.data.split('_')[1]
+    bot.clear_step_handler_by_chat_id(call.message.chat.id)
     msg = bot.send_message(call.message.chat.id, f"💸 چقدر {symbol} می‌خوای بفروشی؟ (به دلار)", parse_mode='Markdown')
     bot.register_next_step_handler(msg, process_sell, symbol)
+    bot.answer_callback_query(call.id)
 
 def process_sell(message, symbol):
     try:
@@ -471,9 +477,34 @@ def handle_challenge(call):
     text = f"{result}\n\n💳 موجودی: {user['balance']:.2f}$"
     bot.edit_message_text(text, call.message.chat.id, call.message.message_id, parse_mode='Markdown')
  
-@bot.callback_query_handler(func=lambda call: call.data == 'reset_account')
-def reset_account(call):
-    user = get_user(call.from_user.id)
+@bot.message_handler(commands=['reset'])
+def cmd_reset(message):
+    user = get_user(message.from_user.id)
+    
+    # گرفتن تاریخ امروز
+    today = datetime.now().date()
+    
+    # بررسی تاریخ‌های ریست قبلی در ۳۰ روز گذشته
+    recent_resets = []
+    for date_str in user.get('reset_dates', []):
+        reset_date = datetime.fromisoformat(date_str).date()
+        if (today - reset_date).days <= 30:
+            recent_resets.append(date_str)
+            
+    # اگر ۲ بار یا بیشتر ریست کرده بود
+    if len(recent_resets) >= 2:
+        oldest_date = datetime.fromisoformat(min(recent_resets)).date()
+        days_left = 30 - (today - oldest_date).days
+        
+        text = f"⚠️ **محدودیت ریست ماهانه!**\n\n"
+        text += f"📊 شما در ۳۰ روز گذشته ۲ بار حساب خود را ریست کرده‌اید.\n\n"
+        text += f"📅 برای ریست بعدی باید **{days_left} روز** دیگر صبر کنید.\n\n"
+        text += "💡 با سرمایه فعلی خود هوشمندانه ترید کنید!"
+        
+        bot.send_message(message.chat.id, text, parse_mode='Markdown')
+        return
+
+    # اگر محدودیت رد نشده بود، ریست انجام میشه
     user['balance'] = INITIAL_BALANCE
     user['portfolio'] = {}
     user['portfolio_cost'] = {}
@@ -483,9 +514,22 @@ def reset_account(call):
     user['consecutive_losses'] = 0
     user['phoenix_triggered'] = False
     user['earn_triggered'] = False
+    
+    # ذخیره تاریخ امروز
+    if 'reset_dates' not in user:
+        user['reset_dates'] = []
+    user['reset_dates'].append(datetime.now().isoformat())
+    
     save_db(db)
-    bot.answer_callback_query(call.id, "✅ حساب ریست شد!")
-    bot.send_message(call.message.chat.id, "🔄 ۱۰,۰۰۰$ جدید گرفتی! این بار عاقلانه‌تر ترید کن!")
+    
+    remaining = 2 - len(recent_resets) - 1
+    
+    text = f"🔄 **حساب شما با موفقیت ریست شد!**\n\n"
+    text += f"💵 ۱۰,۰۰۰$ جدید به حساب شما واریز شد.\n"
+    text += f"📊 تعداد ریست‌های باقی‌مانده این ماه: **{remaining} بار**\n\n"
+    text += "💪 این بار عاقلانه‌تر ترید کن!"
+    
+    bot.send_message(message.chat.id, text, parse_mode='Markdown', reply_markup=create_main_keyboard())
 
 @bot.callback_query_handler(func=lambda call: call.data == 'continue_trading')
 def continue_trading(call):
