@@ -6,8 +6,8 @@ import random
 import time
 import threading
 import schedule
+from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
-from datetime import datetime
 from telebot.types import (
     ReplyKeyboardMarkup, KeyboardButton,
     InlineKeyboardMarkup, InlineKeyboardButton
@@ -511,7 +511,9 @@ def send_hourly_prices():
                 emoji = "🟢" if change >= 0 else "🔴"
                 text += f"{emoji} {symbol}: {price:,.2f}$ ({change:+.2f}%)\n"
         
-        text += f"\n🕐 ساعت: {datetime.now().strftime('%H:%M')}"
+         # تبدیل به ساعت ایران (UTC+3:30)
+tehran_time = datetime.utcnow() + timedelta(hours=3, minutes=30)
+text += f"\n🕐 ساعت: {tehran_time.strftime('%H:%M')} | 📅 تاریخ: {tehran_time.strftime('%Y/%m/%d')} (به وقت ایران)"
         text += "\n\n🎮 برای ترید مجازی: @ToobitArenaBot"
         
         bot.send_message(CHANNEL_ID, text, parse_mode='Markdown')
