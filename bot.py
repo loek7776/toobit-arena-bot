@@ -501,23 +501,24 @@ def continue_trading(call):
 # ============================================================
 
 # ---------- قابلیت ۱: ارسال خودکار قیمت‌های لحظه‌ای ----------
+
 def send_hourly_prices():
     """هر ۱ ساعت قیمت‌ها را در کانال ارسال می‌کند"""
     try:
-        text = "📊 گزارش ساعتی Toobit Arena\n\n"
+        text = "📊 **گزارش ساعتی Toobit Arena**\n\n"
         for symbol, coin_id in COIN_MAP.items():
             price, change = get_real_price(coin_id)
             if price > 0:
                 emoji = "🟢" if change >= 0 else "🔴"
-                text += f"{emoji} {symbol}: {price:,.2f}$ ({change:+.2f}%)\n"
+                text += f"{emoji} `{symbol}`: `{price:,.2f}$` ({change:+.2f}%)\n"
         
-         # تبدیل به ساعت ایران (UTC+3:30)
-tehran_time = datetime.utcnow() + timedelta(hours=3, minutes=30)
-text += f"\n🕐 ساعت: {tehran_time.strftime('%H:%M')} | 📅 تاریخ: {tehran_time.strftime('%Y/%m/%d')} (به وقت ایران)"
+        # تبدیل به ساعت ایران (UTC+3:30)
+        tehran_time = datetime.utcnow() + timedelta(hours=3, minutes=30)
+        text += f"\n🕐 ساعت: {tehran_time.strftime('%H:%M')} | 📅 تاریخ: {tehran_time.strftime('%Y/%m/%d')} (به وقت ایران)"
         text += "\n\n🎮 برای ترید مجازی: @ToobitArenaBot"
         
         bot.send_message(CHANNEL_ID, text, parse_mode='Markdown')
-        print(f"[{datetime.now()}] قیمت‌های ساعتی ارسال شد")
+        print(f"[{tehran_time.strftime('%H:%M')}] قیمت‌های ساعتی ارسال شد")
     except Exception as e:
         print(f"خطا در ارسال قیمت ساعتی: {e}")
 
