@@ -34,15 +34,23 @@ CACHE_DURATION = 60  # قیمت‌ها برای ۶۰ ثانیه معتبرند
 def get_real_price(coin_id):
     now = time.time()
     if coin_id in price_cache:
-        cached_price, cached_time, cached_change = price_cache[coin_id]
+        cached = price_cache[coin_id]
+        if len(cached) == 3:
+            cached_price, cached_time, cached_change = cached
+        else:
+            cached_price, cached_time = cached
+            cached_change = 0
         if now - cached_time < CACHE_DURATION:
-            return cached_price, cached_change
+            return cached_price, cached_change if cached_change is not None else 0
     try:
         url = f'https://api.coingecko.com/api/v3/simple/price?ids={coin_id}&vs_currencies=usd&include_24hr_change=true'
         response = requests.get(url, timeout=10)
         data = response.json()
         price = data.get(coin_id, {}).get('usd', 0)
         change = data.get(coin_id, {}).get('usd_24h_change', 0)
+        # ⚠️ این خط مهم‌ترین تغییر است:
+        if change is None:
+            change = 0
         if price > 0:
             price_cache[coin_id] = (price, now, change)
         return price, change
@@ -50,9 +58,8 @@ def get_real_price(coin_id):
         print(f"خطا در دریافت قیمت {coin_id}: {e}")
         if coin_id in price_cache:
             old = price_cache[coin_id]
-            return old[0], old[2]
+            return old[0], (old[2] if len(old) > 2 and old[2] is not None else 0)
         return 0, 0
-
 COIN_MAP = {
     'BTC': 'bitcoin',
     'ETH': 'ethereum',
