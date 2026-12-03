@@ -85,6 +85,13 @@ def save_db(db):
         json.dump(db, f, ensure_ascii=False, indent=2)
 
 db = load_db()
+# دیتابیس چالش روزانه
+challenge_db = {
+    'current_poll_id': None,
+    'voters': [],
+    'correct_option': None,
+    'winners': []
+}
 
 def get_user(user_id):
     uid = str(user_id)
@@ -626,31 +633,49 @@ def check_price_alerts():
         print(f"خطا در بررسی هشدار: {e}")
 
 # ---------- قابلیت ۴: چالش روزانه کانال ----------
+
 def send_daily_channel_challenge():
-    """ارسال چالش روزانه در کانال"""
+    """ارسال چالش روزانه در کانال با Poll"""
     try:
         btc_price, _ = get_real_price('bitcoin')
-        text = f"""
-🎯 چالش روزانه کانال
+        
+        # ریست کردن دیتابیس چالش
+        challenge_db['current_poll_id'] = None
+        challenge_db['voters'] = []
+        challenge_db['correct_option'] = None
+        challenge_db['winners'] = []
+        
+        caption = f"""
+🎯 **چالش روزانه کانال**
 
-💰 قیمت فعلی BTC: {btc_price:,.2f}$
+💰 قیمت فعلی BTC: `{btc_price:,.2f}$`
 
-❓ سوال امروز:
-به نظرت بیت‌کوین تا ۲۴ ساعت آینده:
+❓ **سوال امروز:**
+به نظرت بیت‌کوین تا ۲۴ ساعت آینده چه تغییری می‌کنه؟
 
-📈 بالا می‌رود؟
-📉 پایین می‌آید؟
+🎁 **جایزه:** ۱۰۰۰$ مجازی برای ۳ نفر اول که درست حدس بزنند!
 
-🎁 جایزه: ۱۰۰۰$ مجازی در ربات برای ۳ نفر که درست حدس بزنند!
-
-👇 برای شرکت در چالش، به ربات بیا:
-@ToobitArenaBot
+👇 **همین حالا در نظرسنجی زیر شرکت کن:**
 """
-        bot.send_message(CHANNEL_ID, text, parse_mode='Markdown')
-        print("چالش روزانه کانال ارسال شد")
+        
+        bot.send_message(CHANNEL_ID, caption, parse_mode='Markdown')
+        
+        # ارسال Poll
+        poll = bot.send_poll(
+            chat_id=CHANNEL_ID,
+            question="📈 یا 📉؟ بیت‌کوین تا فردا:",
+            options=["📈 بالا می‌رود", "📉 پایین می‌آید"],
+            is_anonymous=False,
+            allows_multiple_answers=False,
+            open_period=86400,
+        )
+        
+        # ذخیره ID نظرسنجی
+        challenge_db['current_poll_id'] = poll.id
+        print(f"چالش روزانه ارسال شد (Poll ID: {poll.id})")
+        
     except Exception as e:
         print(f"خطا در ارسال چالش: {e}")
-
 # ---------- قابلیت ۵: گزارش هفتگی ----------
 def send_weekly_report():
     """ارسال گزارش هفتگی کانال"""
