@@ -54,6 +54,15 @@ def get_real_price(coin_id):
         if price > 0:
             price_cache[coin_id] = (price, now, change)
         return price, change
+                if price > 0:
+            price_cache[coin_id] = (price, now, change)
+            return price, change
+        else:
+            # 🛡️ اگر قیمت 0 بود، از کش قبلی استفاده کن
+            if coin_id in price_cache:
+                old = price_cache[coin_id]
+                return old[0], (old[2] if len(old) > 2 and old[2] is not None else 0)
+            return 0, 0
     except Exception as e:
         print(f"خطا در دریافت قیمت {coin_id}: {e}")
         if coin_id in price_cache:
