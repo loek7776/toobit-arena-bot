@@ -54,7 +54,7 @@ def get_real_price(coin_id):
         if price > 0:
             price_cache[coin_id] = (price, now, change)
         return price, change
-                if price > 0:
+        if price > 0:
             price_cache[coin_id] = (price, now, change)
             return price, change
         else:
